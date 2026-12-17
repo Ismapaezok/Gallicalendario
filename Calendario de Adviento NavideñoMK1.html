@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuestro Calendario de Adviento ✨</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tipografías clásicas y elegantes de Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Librería ligera de confeti para celebrar al abrir cada día -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            burgundy: {
+              950: '#1c0508',
+              900: '#2d090e',
+              800: '#4a0e17',
+              700: '#6b1421',
+            },
+            pine: {
+              950: '#071710',
+              900: '#0c261b',
+              800: '#143d2b',
+              700: '#1d543c',
+            },
+            gold: {
+              200: '#f9e7b2',
+              300: '#f3d47e',
+              400: '#e5b94c',
+              500: '#c9972c',
+              600: '#9e7218',
+            },
+            parchment: '#fdf8ee',
+          },
+          fontFamily: {
+            display: ['Cinzel', 'serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Fondo navideño cálido con textura sutil */
+    body {
+      background: radial-gradient(circle at top center, #4a0e17 0%, #24070c 45%, #0c261b 100%);
+      color: #fdf8ee;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Guirnalda superior de luces cálidas */
+    .fairy-lights {
+      display: flex;
+      justify-content: space-around;
+      padding: 0 1rem;
+      pointer-events: none;
+    }
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: twinkle 2.8s infinite alternate ease-in-out;
+    }
+    .bulb:nth-child(odd) {
+      background: #f3d47e;
+      box-shadow: 0 0 14px 4px rgba(243, 212, 126, 0.75);
+      animation-delay: 0.4s;
+    }
+    .bulb:nth-child(even) {
+      background: #ff9d5c;
+      box-shadow: 0 0 14px 4px rgba(255, 157, 92, 0.7);
+      animation-delay: 1.5s;
+    }
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Lienzo de nieve sutil en el fondo */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Tarjetas tipo puerta de adviento */
+    .advent-door {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .advent-door::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 1px dashed rgba(229, 185, 76, 0.35);
+      border-radius: 0.75rem;
+      pointer-events: none;
+    }
+    .advent-door:hover {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.6), 0 0 20px rgba(229, 185, 76, 0.22);
+    }
+
+    /* Brillo especial para días señalados (24, 25 y 30) */
+    .special-day {
+      background: linear-gradient(145deg, rgba(107, 20, 33, 0.95) 0%, rgba(56, 10, 17, 0.98) 100%);
+      border-color: rgba(243, 212, 126, 0.75);
+      box-shadow: 0 0 22px rgba(229, 185, 76, 0.18);
+    }
+
+    /* Estilo visual para puertas ya abiertas */
+    .door-opened {
+      background: linear-gradient(145deg, rgba(20, 61, 43, 0.92) 0%, rgba(12, 38, 27, 0.96) 100%);
+      border-color: rgba(229, 185, 76, 0.55);
+    }
+
+    /* Animación de vibración cuando se intenta abrir un día bloqueado */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-1deg); }
+      40% { transform: translateX(6px) rotate(1deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.45s ease-in-out;
+    }
+
+    /* Animación de entrada del modal */
+    @keyframes modalReveal {
+      0% { opacity: 0; transform: scale(0.92) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-card {
+      animation: modalReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-gold-500 selection:text-burgundy-950">
+
+  <!-- Nieve suave cayendo en el fondo -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Guirnalda superior de luces cálidas -->
+  <div class="fairy-lights relative z-10 pt-2 pb-1">
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-16">
+
+    <!-- Cabecera -->
+    <header class="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-burgundy-800/80 border border-gold-400/40 text-gold-300 text-xs sm:text-sm tracking-widest uppercase mb-4 shadow-md">
+        <span>✨</span>
+        <span>18 al 30 de Diciembre</span>
+        <span>✨</span>
+      </div>
+
+      <h1 id="titulo-principal" class="font-display text-3xl sm:text-5xl font-bold text-gold-200 tracking-wide drop-shadow-sm mb-3">
+        Nuestra Cuenta Atrás Navideña
+      </h1>
+
+      <p id="subtitulo-principal" class="font-serif italic text-lg sm:text-2xl text-parchment/90 leading-relaxed">
+        Trece días, trece pequeños detalles pensados solo para ti. Abre una casilla cada día y descubre lo que nos espera.
+      </p>
+
+      <!-- Barra de progreso sutil -->
+      <div class="mt-6 max-w-xs mx-auto">
+        <div class="flex justify-between text-xs text-gold-300/80 mb-1.5 font-medium">
+          <span>Sorpresas descubiertas</span>
+          <span id="contador-progreso">0 / 13</span>
+        </div>
+        <div class="w-full h-2 bg-burgundy-950/80 rounded-full overflow-hidden border border-gold-500/30">
+          <div id="barra-progreso" class="h-full bg-gradient-to-r from-gold-500 to-gold-300 transition-all duration-500 rounded-full" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Aviso visible solo cuando el Modo Prueba está activo -->
+      <div id="banner-modo-prueba" class="hidden mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-300/60 text-amber-200 text-xs sm:text-sm">
+        <span>🔑</span>
+        <span><strong>Modo Prueba activo:</strong> Puedes abrir cualquier día libremente para revisar tus cambios.</span>
+      </div>
+    </header>
+
+    <!-- Cuadrícula de los 13 días (18 al 30 de diciembre) -->
+    <main>
+      <div id="grid-calendario" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Las tarjetas se generan automáticamente desde CALENDARIO_DATOS -->
+      </div>
+    </main>
+
+    <!-- Pie de página con el botón discreto de Modo Prueba -->
+    <footer class="mt-14 pt-6 border-t border-gold-400/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-parchment/60">
+      <p class="font-serif italic text-base text-gold-200/80">
+        Hecho con todo mi cariño para esta Navidad ❤️
+      </p>
+
+      <div class="flex items-center gap-3">
+        <button
+          id="btn-reset-progreso"
+          type="button"
+          class="hidden px-3 py-1.5 rounded-lg bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-400/30 text-gold-200/80 transition"
+          title="Volver a cerrar todas las puertas guardadas"
+        >
+          Reiniciar puertas
+        </button>
+
+        <button
+          id="btn-modo-prueba"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pine-900/70 hover:bg-pine-800 border border-gold-400/25 text-gold-200/75 hover:text-gold-200 transition"
+          title="Activar o desactivar la vista previa de todos los días"
+        >
+          <span id="icono-modo-prueba">🔒</span>
+          <span id="texto-modo-prueba">Modo Prueba</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast / Aviso cariñoso cuando se intenta abrir un día futuro -->
+  <div
+    id="toast-bloqueado"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3 w-[90%] max-w-md"
+  >
+    <div class="bg-burgundy-900/95 backdrop-blur-md border border-gold-400/60 text-parchment px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+      <span class="text-2xl">🎁</span>
+      <div>
+        <p id="toast-titulo" class="font-semibold text-gold-300 text-sm">¡Aún no toca!</p>
+        <p id="toast-mensaje" class="text-xs sm:text-sm text-parchment/90">Esta sorpresa se abrirá el 18 de diciembre.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal elegante para mostrar el contenido de cada día -->
+  <div
+    id="modal-sorpresa"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="modal-card relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-gradient-to-b from-burgundy-800 via-burgundy-900 to-pine-950 border-2 border-gold-400/70 shadow-2xl p-6 sm:p-8 text-parchment">
+
+      <!-- Botón cerrar -->
+      <button
+        id="btn-cerrar-modal"
+        type="button"
+        class="absolute top-4 right-4 w-10 h-10 rounded-full bg-burgundy-950/80 hover:bg-gold-500 hover:text-burgundy-950 border border-gold-400/40 flex items-center justify-center text-gold-200 transition"
+        aria-label="Cerrar ventana"
+      >
+        ✕
+      </button>
+
+      <!-- Encabezado del día -->
+      <div class="text-center mb-5">
+        <span id="modal-etiqueta" class="inline-block px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs uppercase tracking-widest mb-2">
+          18 de Diciembre
+        </span>
+        <h2 id="modal-titulo" class="font-display text-2xl sm:text-3xl font-bold text-gold-200 leading-snug">
+          Título de la sorpresa
+        </h2>
+      </div>
+
+      <!-- Imagen opcional (solo se muestra si rellenas el campo 'imagen') -->
+      <div id="modal-imagen-contenedor" class="hidden mb-5 rounded-2xl overflow-hidden border border-gold-400/40 shadow-lg bg-burgundy-950">
+        <img
+          id="modal-imagen"
+          src=""
+          alt="Recuerdo navideño"
+          class="w-full max-h-64 object-cover"
+          onerror="this.parentElement.classList.add('hidden')"
+        />
+      </div>
+
+      <!-- Mensaje principal / actividad / regalo -->
+      <div class="bg-burgundy-950/55 rounded-2xl p-4 sm:p-5 border border-gold-400/20 mb-4">
+        <p id="modal-mensaje" class="text-sm sm:text-base leading-relaxed text-parchment/95 whitespace-pre-line">
+          Aquí va el mensaje principal.
+        </p>
+      </div>
+
+      <!-- Cita o referencia opcional (pelis, series, canciones o recuerdos vuestros) -->
+      <blockquote
+        id="modal-referencia-contenedor"
+        class="hidden mb-5 pl-4 py-2.5 pr-3 border-l-2 border-gold-400 bg-pine-900/50 rounded-r-xl"
+      >
+        <p id="modal-referencia" class="font-serif italic text-base sm:text-lg text-gold-200/95">
+          "Cita o referencia especial"
+        </p>
+      </blockquote>
+
+      <!-- Botón de enlace opcional (Spotify, YouTube, mapa, reserva, etc.) -->
+      <div id="modal-enlace-contenedor" class="hidden text-center mt-6">
+        <a
+          id="modal-enlace"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-burgundy-950 font-semibold text-sm sm:text-base shadow-lg transition transform hover:-translate-y-0.5"
+        >
+          <span id="modal-enlace-texto">Abrir enlace especial</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 🎄 ZONA FÁCIL DE EDITAR: PERSONALIZA AQUÍ TU CALENDARIO 🎄
+    // =========================================================================
+    // Instrucciones rápidas:
+    // 1. Cambia los textos entre comillas ("...") a tu gusto.
+    // 2. Para poner una FOTOS: guarda tus fotos en una carpeta llamada "fotos"
+    //    junto a este archivo HTML y pon por ejemplo: imagen: "fotos/dia18.jpg"
+    //    (o pega directamente una URL de internet). Si lo dejas en "", no sale foto.
+    // 3. Para poner MÚSICA O ENLACES: pega el link de Spotify o YouTube en
+    //    'enlaceUrl'. Si lo dejas en "", el botón no aparecerá.
+    // =========================================================================
+
+    const CONFIG_GENERAL = {
+      titulo: "Gallicalendario de galliadviento",
+      subtitulo: "Mi primera navidad con vos y la que quiero recordar siempre",
+    };
+
+    const CALENDARIO_DATOS = [
+      {
+        dia: 18,
+        titulo: "Aniversario casi aniversario :O",
+        tipo: "Rosas",
+        mensaje: "Que sepas que siempre te miro, espero te guste y feliz aniversario atrasado. En el elmguaje de las flores las rosas rojas son para el amor",
+        referencia: "«Algunas personas llegan solo un instante para cambiar toda nuestra forma de ver el mundo.» — Me Before You",
+        imagen: "", // Ejemplo: "fotos/dia18.jpg"
+        enlaceTexto: "Hoy toca...🎵", 
+        enlaceUrl: "https://open.spotify.com/track/4PS1e8f2LvuTFgUs1Cn3ON" // Pon aquí el enlace directo a vuestra canción
+      },
+      {
+        dia: 19,
+        titulo: "Noche de manta, peli y palomitas de caramelo salado",
+        tipo: "Vos y yo, lambrusco,pelis y rosas rosas",
+        mensaje: "Esta noche somos vos, yo y ver quien se duerme primero",
+        referencia: "««La alegría no tiene edad ni horario cuando llega en el momento adecuado.» — The Idea of You",
+        imagen: "",
+        enlaceTexto: "La elegi yo pero siempre podes revocarme la decision",
+        enlaceUrl: "https://www.youtube.com"
+      },
+      {
+        dia: 20,
+        titulo: "Vale por un desayuno en la cama (si me levanto jeje) y rosas blancas",
+        tipo: "Vale (canjeable en el tiempo)",
+        mensaje: "Canjeable hoy o cualquier mañana de estas fiestas. Incluye café recién hecho, algo dulce y cero prisas por salir de la cama",
+        referencia: "Sos la primera persona con la que me despierto en mas de un pais, ahora quiero que sean mas de dos",
+        imagen: "",
+        enlaceTexto: "",
+        enlaceUrl: ""
+      },
+      {
+        dia: 21,
+        titulo: "Paseo bajo las luces de Navidad y claveles de rosa",
+        tipo: "Cita",
+        mensaje: "Abrígate bien esta tarde: vamos a dar un paseo tranquilos para ver las luces encendidas y tomarnos algo calentito por el centro.",
+        referencia: "«La Navidad no es una fecha, es un estado de ánimo.»",
+        imagen: "",
+        enlaceTexto: "Otro temita navideño🎄",
+        enlaceUrl: "https://open.spotify.com/track/3wvG6oGSZ6c7oskNDsI1CY"
+      },
+      {
+        dia: 22,
+        titulo: "Sandwiches de queso, arandanos y claveles blancos",
+        tipo: "Comida",
+        mensaje: "Porque la forma mas rapida de llegar la corazon es a traves de la panza... ",
+        referencia: "«A veces hace falta cambiar de escenario para descubrir que lo que buscabas estaba muy cerca.» — The Holiday",
+        imagen: "",
+        enlaceTexto: "",
+        enlaceUrl: ""
+      },
+      {
+        dia: 23,
+        titulo: "Pre-Nochebuena, stardew valley y lirios blancos",
+        tipo: "A ver cuando nos casamos linda (en el stardewe obvio, o no...)",
+        mensaje: "Antes de que empiecen las comidas familiares, esta noche toca nuestro juego favorito .",
+        referencia: "«No importa cuántas vueltas dé la vida, cuando el cariño es genuino siempre encuentra el camino de vuelta.» — Love, Rosie",
+        imagen: "",
+        enlaceTexto: "Música ambiente acogedora 🔥",
+        enlaceUrl: "https://www.youtube.com/watch?v=l5wj30L6hsE&list=RDl5wj30L6hsE&start_radio=1"
+      },
+      {
+        dia: 24,
+        titulo: "✨ Nochebuena, lirios rosas y familia ✨",
+        tipo: "Especial",
+        mensaje: "Llegó una de las noches más bonitas del año. Gracias por ser mi mejor regalo cada día, por cuidarme y por hacer que cualquier lugar se sienta como hogar.",
+        referencia: "«Si tuviera que repetir el mismo día para siempre, solo tendría sentido hacerlo a tu lado.» — Palm Springs",
+        imagen: "",
+        enlaceTexto: "Dale al play antes de brindar linda 🥂",
+        enlaceUrl: "https://open.spotify.com/intl-es/track/4fzyvSu73BhGvi96p2zwjL?si=d273b52a127a4e8d"
+      },
+      {
+        dia: 25,
+        titulo: "🎄 ¡Feliz Navidad, mi amor! Regalos y tulipanes rojos. 🎄",
+        tipo: "Regalo",
+        mensaje: "¡Feliz Navidad! Hoy toca disfrutar sin prisas, reírnos mucho y abrir nuestro regalo especial del día 25.",
+        referencia: "«El mejor de todos los regalos alrededor de cualquier árbol de Navidad siempre vas a ser vos»",
+        imagen: "",
+        enlaceTexto: "",
+        enlaceUrl: ""
+      },
+      {
+        dia: 26,
+        titulo: "Día oficial de pijama, sofá y margaritas",
+        tipo: "Plan",
+        mensaje: "Después del maratón navideño, hoy está prohibido hacer planes obligatorios. Solos era stardew, croquetas y mimos",
+        referencia: "«En cualquier universo posible, elegiría vivir una vida tranquila y sencilla contigo.» — Everything Everywhere All at Once",
+        imagen: "",
+        enlaceTexto: "Escuchalo antes de jugar 📺",
+        enlaceUrl: "https://open.spotify.com/intl-es/album/0nu6CXfrJdNcVCvOojAdcW?si=MPuCx6tbSXiFRrPgsiFQ3g"
+      },
+      {
+        dia: 27,
+        titulo: "Vale por un masaje relajante con lavandas",
+        tipo: "Vale (canjeable cuando quieras)",
+        mensaje: "Sin fecha de caducidad y sin letra pequeña: hoy te toca sesión de spa casero con música suave, cero preocupaciones y final feliz ;).",
+        referencia: "«A veces el destino parece una simple coincidencia disfrazada de mirada inesperada.» — Carol",
+        imagen: "",
+        enlaceTexto: "Música relajante para el spa 🕯️",
+        enlaceUrl: "https://open.spotify.com/playlist/2YylRqdDaOULgLFsPBFdae?si=8744bca681dc4a38"
+      },
+      {
+        dia: 28,
+        titulo: "Inocentes hasta que se demuestre lo contrario y girasoles",
+        tipo: "Sorpresa",
+        mensaje: "Hoy vamos a ver quien sabe mas los juegos del hambre, el que pierda estara a merced del otro ;)",
+        referencia: "«Los pequeños detalles cotidianos son la forma más pura de decir me importas.» — Amélie",
+        imagen: "",
+        enlaceTexto: "",
+        enlaceUrl: ""
+      },
+      {
+        dia: 29,
+        titulo: "Cápsula del tiempo de este año y violetas",
+        tipo: "Recuerdo",
+        mensaje: "Hoy quiero que recordemos nuestros tres mejores momentos juntos de este año que se acaba y los pintemos en los lienzos que quedaron",
+        referencia: "«La verdadera nostalgia no es el pasado, sino encontrar a quien camina contigo bajo la lluvia hoy.» — Midnight in Paris",
+        imagen: "",
+        enlaceTexto: "La canción que marcó nuestro año 🎶",
+        enlaceUrl: "https://open.spotify.com/intl-es/track/4kX7xkopoXZCfE1D6fNwl2?si=4ae923bd16a24eac"
+      },
+      {
+        dia: 30,
+        titulo: "✨ Broche de oro del calendario con camelias✨",
+        tipo: "Gran Final",
+        mensaje: "Última casilla de nuestro calendario, pero solo el principio de todo lo que nos queda por vivir. Gracias por cruzarte en mi vida te amo",
+        referencia: "«Y colorín colorado, este calendario ha terminado... pero nuestra historia sigue.»",
+        imagen: "",
+        enlaceTexto: "Nuestra canción para despedir el año 🎆",
+        enlaceUrl: "https://open.spotify.com/intl-es/track/1ShyiEm2kD0XMA7fNhMIVk?si=15cdaf64a4544648"
+      }
+    ];
+
+    // =========================================================================
+    // ⚙️ LÓGICA DEL CALENDARIO (No necesitas tocar nada de aquí hacia abajo)
+    // =========================================================================
+
+    const STORAGE_KEY_OPENED = 'adviento_pareja_abiertos_v1';
+    const STORAGE_KEY_TEST = 'adviento_pareja_modo_prueba_v1';
+    const DIAS_ESPECIALES = [24, 25, 30];
+
+    let diasAbiertos = JSON.parse(localStorage.getItem(STORAGE_KEY_OPENED) || '[]');
+    let modoPrueba = localStorage.getItem(STORAGE_KEY_TEST) === 'true';
+    let toastTimeout = null;
+
+    // Aplicar textos generales
+    document.getElementById('titulo-principal').textContent = CONFIG_GENERAL.titulo;
+    document.getElementById('subtitulo-principal').textContent = CONFIG_GENERAL.subtitulo;
+
+    /**
+     * Comprueba si un día concreto (18..30) puede abrirse hoy.
+     * Solo se permite si estamos en diciembre y el día actual es >= diaCasilla,
+     * o si el Modo Prueba está activado.
+     */
+    function estaDesbloqueado(diaCasilla) {
+      if (modoPrueba) return false;
+      const hoy = new Date();
+      const mesActual = hoy.getMonth(); // 11 = Diciembre (0-indexado)
+      const diaActual = hoy.getDate();
+      return mesActual === 11 && diaActual >= diaCasilla;
+    }
+
+    /**
+     * Muestra un aviso amable si el usuario pulsa una puerta que aún no toca abrir.
+     */
+    function mostrarAvisoBloqueado(diaCasilla, elementoTarjeta) {
+      elementoTarjeta.classList.remove('animate-shake');
+      void elementoTarjeta.offsetWidth; // Reinicia la animación CSS
+      elementoTarjeta.classList.add('animate-shake');
+
+      const toast = document.getElementById('toast-bloqueado');
+      const toastTitulo = document.getElementById('toast-titulo');
+      const toastMensaje = document.getElementById('toast-mensaje');
+
+      toastTitulo.textContent = `¡Paciencia, aún no es día ${diaCasilla}! ✨`;
+      toastMensaje.textContent = `Esta sorpresa está guardada bajo llave hasta el ${diaCasilla} de diciembre.`;
+
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    /**
+     * Lanza confeti dorado y navideño al abrir una casilla nueva.
+     */
+    function lanzarConfetiNavideno() {
+      if (typeof confetti !== 'function') return;
+      confetti({
+        particleCount: 65,
+        spread: 70,
+        origin: { y: 0.65 },
+        colors: ['#f3d47e', '#e5b94c', '#ffffff', '#b91c1c', '#15803d']
+      });
+    }
+
+    /**
+     * Abre el modal con todos los detalles del día seleccionado.
+     */
+    function abrirModalDia(item) {
+      const modal = document.getElementById('modal-sorpresa');
+      document.getElementById('modal-etiqueta').textContent =
+        `${item.dia} de Diciembre${item.tipo ? ' · ' + item.tipo : ''}`;
+      document.getElementById('modal-titulo').textContent = item.titulo;
+      document.getElementById('modal-mensaje').textContent = item.mensaje;
+
+      // Imagen opcional
+      const imgCont = document.getElementById('modal-imagen-contenedor');
+      const imgEl = document.getElementById('modal-imagen');
+      if (item.imagen && item.imagen.trim() !== '') {
+        imgEl.src = item.imagen.trim();
+        imgCont.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgCont.classList.add('hidden');
+      }
+
+      // Referencia / cita opcional
+      const refCont = document.getElementById('modal-referencia-contenedor');
+      const refEl = document.getElementById('modal-referencia');
+      if (item.referencia && item.referencia.trim() !== '') {
+        refEl.textContent = item.referencia.trim();
+        refCont.classList.remove('hidden');
+      } else {
+        refCont.classList.add('hidden');
+      }
+
+      // Enlace opcional
+      const linkCont = document.getElementById('modal-enlace-contenedor');
+      const linkEl = document.getElementById('modal-enlace');
+      const linkTxt = document.getElementById('modal-enlace-texto');
+      if (item.enlaceUrl && item.enlaceUrl.trim() !== '') {
+        linkEl.href = item.enlaceUrl.trim();
+        linkTxt.textContent = (item.enlaceTexto && item.enlaceTexto.trim() !== '')
+          ? item.enlaceTexto.trim()
+          : 'Ver sorpresa enlazada';
+        linkCont.classList.remove('hidden');
+      } else {
+        linkCont.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModal() {
+      const modal = document.getElementById('modal-sorpresa');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Renderiza las 13 tarjetas del calendario y actualiza la barra de progreso.
+     */
+    function renderizarCalendario() {
+      const grid = document.getElementById('grid-calendario');
+      grid.innerHTML = '';
+
+      CALENDARIO_DATOS.forEach((item) => {
+        const desbloqueado = estaDesbloqueado(item.dia);
+        const yaAbierto = diasAbiertos.includes(item.dia);
+        const esEspecial = DIAS_ESPECIALES.includes(item.dia);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+
+        // Clases base + estado
+        let clasesEstado = 'bg-burgundy-800/85 border-gold-400/35';
+        if (yaAbierto) {
+          clasesEstado = 'door-opened';
+        } else if (esEspecial) {
+          clasesEstado = 'special-day';
+        }
+
+        // Hacemos que el día 25 o 30 destaquen ligeramente en pantallas grandes
+        const spanEspecial = (item.dia === 25) ? 'sm:col-span-2 lg:col-span-2' : '';
+
+        card.className = `advent-door ${clasesEstado} ${spanEspecial} rounded-2xl border p-5 sm:p-6 flex flex-col items-center justify-between min-h-[155px] sm:min-h-[175px] text-center shadow-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-400`;
+
+        // Icono superior según estado
+        let iconoSuperior = '🔒';
+        let etiquetaEstado = 'Bloqueado';
+        if (yaAbierto) {
+          iconoSuperior = '✨';
+          etiquetaEstado = item.tipo || 'Abierto';
+        } else if (desbloqueado) {
+          iconoSuperior = '🎁';
+          etiquetaEstado = '¡Listo para abrir!';
+        }
+
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-between text-xs">
+            <span class="px-2.5 py-0.5 rounded-full ${
+              yaAbierto
+                ? 'bg-gold-400/20 text-gold-200'
+                : desbloqueado
+                  ? 'bg-amber-400/25 text-amber-200 animate-pulse'
+                  : 'bg-black/30 text-parchment/50'
+            }">
+              ${etiquetaEstado}
+            </span>
+            <span class="text-base" aria-hidden="true">${iconoSuperior}</span>
+          </div>
+
+          <div class="my-2">
+            <span class="font-display text-4xl sm:text-5xl font-bold ${
+              esEspecial ? 'text-gold-300' : 'text-gold-200'
+            } tracking-wider drop-shadow">
+              ${item.dia}
+            </span>
+            <span class="block text-[11px] uppercase tracking-[0.2em] text-gold-300/70 mt-0.5">
+              Diciembre
+            </span>
+          </div>
+
+          <div class="w-full">
+            ${
+              yaAbierto
+                ? `<p class="font-serif italic text-sm sm:text-base text-parchment/90 line-clamp-1">${item.titulo}</p>`
+                : `<p class="text-xs text-parchment/60">${desbloqueado ? 'Toca para descubrir' : `Disponible el ${item.dia} dic`}</p>`
+            }
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          if (!estaDesbloqueado(item.dia)) {
+            mostrarAvisoBloqueado(item.dia, card);
+            return;
+          }
+
+          const primeraVez = !diasAbiertos.includes(item.dia);
+          if (primeraVez) {
+            diasAbiertos.push(item.dia);
+            localStorage.setItem(STORAGE_KEY_OPENED, JSON.stringify(diasAbiertos));
+            lanzarConfetiNavideno();
+            renderizarCalendario();
+          }
+
+          abrirModalDia(item);
+        });
+
+        grid.appendChild(card);
+      });
+
+      // Actualizar contador y barra de progreso
+      const total = CALENDARIO_DATOS.length;
+      const abiertosUnicos = diasAbiertos.filter(d => CALENDARIO_DATOS.some(item => item.dia === d)).length;
+      document.getElementById('contador-progreso').textContent = `${abiertosUnicos} / ${total}`;
+      document.getElementById('barra-progreso').style.width = `${Math.round((abiertosUnicos / total) * 100)}%`;
+
+      // Actualizar estado visual del Modo Prueba
+      const bannerPrueba = document.getElementById('banner-modo-prueba');
+      const iconoPrueba = document.getElementById('icono-modo-prueba');
+      const textoPrueba = document.getElementById('texto-modo-prueba');
+      const btnReset = document.getElementById('btn-reset-progreso');
+
+      if (modoPrueba) {
+        bannerPrueba.classList.remove('hidden');
+        btnReset.classList.remove('hidden');
+        iconoPrueba.textContent = '🔑';
+        textoPrueba.textContent = 'Modo Prueba: ON';
+      } else {
+        bannerPrueba.classList.add('hidden');
+        btnReset.classList.add('hidden');
+        iconoPrueba.textContent = '🔒';
+        textoPrueba.textContent = 'Modo Prueba';
+      }
+    }
+
+    // Eventos de controles del pie de página y modal
+    document.getElementById('btn-modo-prueba').addEventListener('click', () => {
+      modoPrueba = !modoPrueba;
+      localStorage.setItem(STORAGE_KEY_TEST, String(modoPrueba));
+      renderizarCalendario();
+    });
+
+    document.getElementById('btn-reset-progreso').addEventListener('click', () => {
+      diasAbiertos = [];
+      localStorage.removeItem(STORAGE_KEY_OPENED);
+      renderizarCalendario();
+    });
+
+    document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
+    document.getElementById('modal-sorpresa').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-sorpresa') cerrarModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') cerrarModal();
+    });
+
+    // =========================================================================
+    // ❄️ ANIMACIÓN SUTIL DE COPOS DE NIEVE EN EL FONDO
+    // =========================================================================
+    function iniciarNieve() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      const numFlakes = Math.min(55, Math.floor(width / 22));
+      const flakes = Array.from({ length: numFlakes }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.4 + 0.8,
+        speedY: Math.random() * 0.65 + 0.25,
+        speedX: (Math.random() - 0.5) * 0.35,
+        opacity: Math.random() * 0.5 + 0.2
+      }));
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      function animar() {
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(253, 248, 238, ${f.opacity})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+
+          if (f.y > height) {
+            f.y = -5;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+        }
+        requestAnimationFrame(animar);
+      }
+
+      animar();
+    }
+
+    window.addEventListener('load', () => {
+      renderizarCalendario();
+      iniciarNieve();
+    });
+  </script>
+</body>
+</html>
